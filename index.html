@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <link rel="icon" href="data:,">
+  <title>Bengkel 3D</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d0d0f; color: #f7f0d6; font-family: system-ui, sans-serif; overflow: hidden; }
+    canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; touch-action: none; }
+    #muat { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0d0d0f; text-align: center; padding: 24px; }
+    #muat h1 { margin: 0; font-size: 40px; color: #f2c254; }
+    #muat p { margin: 0; max-width: 32em; line-height: 1.5; }
+    progress { width: min(420px, 80vw); height: 14px; accent-color: #f2c254; }
+    #penuh { position: fixed; left: 8px; bottom: 8px; opacity: .55; background: #1c1c20; color: inherit; border: 1px solid #555; border-radius: 6px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+    #penuh:hover, #penuh:focus-visible { opacity: 1; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <button id="penuh" hidden>Layar penuh</button>
+  <div id="muat">
+    <h1>Bengkel 3D</h1>
+    <progress id="bar" max="1" value="0" aria-label="Memuat game"></progress>
+    <p id="ket" role="status">Mengunduh game. Pertama kali agak lama, berikutnya lebih cepat.</p>
+  </div>
+  <script src="Build/Web.loader.js"></script>
+  <script>
+    const el = id => document.getElementById(id);
+    createUnityInstance(el("unity-canvas"), {
+      dataUrl: "Build/Web.data.unityweb",
+      frameworkUrl: "Build/Web.framework.js.unityweb",
+      codeUrl: "Build/Web.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "Bengkel 3D",
+      productVersion: "0.1.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio, 1.5), // layar rapat piksel terlalu berat
+    }, p => { el("bar").value = p; if (p >= 0.9) el("ket").textContent = "Menyiapkan bengkel..."; })
+      .then(u => { el("muat").remove(); el("penuh").hidden = false; el("penuh").onclick = () => { u.SetFullscreen(1); el("unity-canvas").focus(); }; })
+      .catch(e => { el("bar").hidden = true; el("ket").textContent = location.protocol === "file:" ? "Game Web tidak bisa dibuka langsung dari file. Buka lewat alamat website (http/https)." : "Game gagal dimuat. Coba Chrome atau Edge versi terbaru di laptop. (" + e + ")"; });
+  </script>
+</body>
+</html>
