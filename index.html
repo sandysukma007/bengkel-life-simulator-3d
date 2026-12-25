@@ -27,8 +27,26 @@
   <script src="Build/Web.loader.js"></script>
   <script>
     const el = id => document.getElementById(id);
-    createUnityInstance(el("unity-canvas"), {
-      dataUrl: "Build/Web.data.unityweb",
+    window.BAGIAN = { jumlah: 3, total: 114422158 };
+    const DATA = "Build/Web.data.unityweb";
+    // Data dipecah saat build (BuatWeb.Pecah); diunduh bersamaan lalu disatukan. Nomor ukuran di alamatnya supaya versi baru tidak tercampur simpanan lama.
+    async function ambilData() {
+      if (!window.BAGIAN) return DATA;
+      let masuk = 0;
+      const bagian = await Promise.all(Array.from({ length: BAGIAN.jumlah }, async (_, i) => {
+        const r = await fetch(DATA + "." + i + "?" + BAGIAN.total);
+        if (!r.ok) throw new Error("bagian " + i + ": " + r.status);
+        const isi = [], baca = r.body.getReader();
+        for (let q; !(q = await baca.read()).done;) { isi.push(q.value); masuk += q.value.length; el("bar").value = 0.7 * masuk / BAGIAN.total; }
+        return new Blob(isi);
+      }));
+      const utuh = new Blob(bagian);
+      if (utuh.size !== BAGIAN.total) throw new Error("unduhan tidak lengkap");
+      return URL.createObjectURL(utuh);
+    }
+    ambilData().then(dataUrl => createUnityInstance(el("unity-canvas"), {
+      dataUrl,
+      cacheControl: url => url.startsWith("blob:") ? "no-store" : "must-revalidate", // bagiannya sudah disimpan browser
       frameworkUrl: "Build/Web.framework.js.unityweb",
       codeUrl: "Build/Web.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
@@ -36,7 +54,7 @@
       productName: "Bengkel 3D",
       productVersion: "0.1.0",
       devicePixelRatio: Math.min(window.devicePixelRatio, 1.5), // layar rapat piksel terlalu berat
-    }, p => { el("bar").value = p; if (p >= 0.9) el("ket").textContent = "Menyiapkan bengkel..."; })
+    }, p => { el("bar").value = Math.max(el("bar").value, window.BAGIAN ? 0.7 + 0.3 * p : p); if (p >= 0.9) el("ket").textContent = "Menyiapkan bengkel..."; }))
       .then(u => { el("muat").remove(); el("penuh").hidden = false; el("penuh").onclick = () => { u.SetFullscreen(1); el("unity-canvas").focus(); }; })
       .catch(e => { el("bar").hidden = true; el("ket").textContent = location.protocol === "file:" ? "Game Web tidak bisa dibuka langsung dari file. Buka lewat alamat website (http/https)." : "Game gagal dimuat. Coba Chrome atau Edge versi terbaru di laptop. (" + e + ")"; });
   </script>
